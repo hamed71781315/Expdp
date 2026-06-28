@@ -1,168 +1,104 @@
-#!/usr/bin/env bash
-############################################
-##        H.ESMAEILI  2026/06/17          ##
-##		  Version.2   2026/06/27          ##
-############################################
+Here's a professional GitHub project description you can use for your repository.
 
-export ORACLE_BASE=/u01/app/oracle
-export ORACLE_HOME=$ORACLE_BASE/product/11.2.0/db
-export ORACLE_SID=DOP2
-export PATH=$PATH:$ORACLE_HOME/bin:/usr/sbin
-export LD_LIBRARY_PATH=$ORACLE_HOME/lib
-export NLS_LANG=AMERICAN_AMERICA.AR8MSWIN1256
-#export TNS_ADMIN=/u01/app/oracle/product/19c/db/network/admin
-export LD_LIBRARY_PATH=$ORACLE_HOME/lib
-############################################################################################
+---
 
-####  create or replace directory PUMP_DAILY as '/home/oracle/hamed/EXP_DAILY/';
-####  create or replace directory PUMP_WEEKLY as '/home/oracle/hamed/EXP_WEEKLY/';
-####  create or replace directory PUMP_HOUR as '/home/oracle/hamed/EXP_HOUR/';
+# Oracle Data Pump Backup Automation Script
 
-############################################################################################
+A professional Bash automation framework for managing **Oracle Data Pump (expdp)** backups with support for **hourly, daily, and weekly backup policies**, automatic retention management, comprehensive logging, and resilient error handling.
 
-clear
-set -u
-set -o pipefail
-skip=0
-case "$1" in
-    -h)
-        TYPE="HOUR"
-        DIRECTORY="DIRECTORY=PUMP_HOUR"
-        CONTENT=""
-        EXTRA="parallel=4 cluster=n compression=all exclude=statistics data_options=xml_clobs"
-        BACKUP_ROOT="/home/oracle/hamed/EXP_HOUR"
-        BACKUP_DIR="$BACKUP_ROOT/$(date +%F_%H-%M)"
-        RETENTION=10
-        ;;
+## Features
 
-    -d)
-        TYPE="DAILY"
-        DIRECTORY="DIRECTORY=PUMP_DAILY"
-        CONTENT="CONTENT=DATA_ONLY"
-        EXTRA="parallel=4 cluster=n compression=all exclude=statistics data_options=xml_clobs"
-        BACKUP_ROOT="/home/oracle/hamed/EXP_DAILY"
-        BACKUP_DIR="$BACKUP_ROOT/$(date +%F_%H)"
-        RETENTION=10
-        ;;
+* 🚀 Supports **Hourly**, **Daily**, and **Weekly** backup modes
+* 📦 Automated Oracle Data Pump exports (`expdp`)
+* 🔄 Batch execution of multiple `.par` files
+* 📁 Automatic organization of dump and log files into timestamped directories
+* 📝 Detailed execution logs for every export job
+* ⚠️ Error detection with failed export reporting
+* ⏭ Continues processing remaining databases even if one export fails
+* 🧹 Automatic cleanup of expired backups using configurable retention policies
+* ⚡ Parallel Data Pump exports
+* 🗜 Compression enabled (`compression=all`)
+* 📊 Runtime statistics and execution summary
+* 🔐 SYSDBA authentication support
+* 🎨 Colorized terminal output for better readability
 
-    -w)
-        TYPE="WEEKLY"
-        DIRECTORY="DIRECTORY=PUMP_WEEKLY"
-        CONTENT="CONTENT=METADATA_ONLY"
-        EXTRA="parallel=4 cluster=n compression=all exclude=statistics data_options=xml_clobs"
-        BACKUP_ROOT="/home/oracle/hamed/EXP_WEEKLY"
-        BACKUP_DIR="$BACKUP_ROOT/$(date +%F)"
-        RETENTION=30
-        ;;
+## Backup Modes
 
-    help)
-        echo
-        echo "Usage:"
-        echo "  $0 -h    Hourly Backup"
-        echo "  $0 -d    Daily Backup"
-        echo "  $0 -w    Weekly Backup"
-        exit 1
-        ;;
-esac
+| Mode   | Option | Content       | Retention |
+| ------ | ------ | ------------- | --------- |
+| Hourly | `-h`   | Full Export   | 10 days   |
+| Daily  | `-d`   | Data Only     | 10 days   |
+| Weekly | `-w`   | Metadata Only | 30 days   |
 
-PARFILE_DIR="$BACKUP_ROOT"
-RUN_LOG_DIR="$BACKUP_ROOT/log"
-DATE=$(date +%F_%H-%M)
+## Directory Structure
 
+```text
+EXP_HOUR/
+├── YYYY-MM-DD_HH-MM/
+├── log/
+│   └── error/
 
-BLINK='\033[5m'
-GREEN='\033[1;32m'
-NC='\033[0m'
-YELLOW='\033[1;33m'
-BOLD='\033[1m'
-BLUE='\033[1;34m'
-RED='\033[1;31m'
+EXP_DAILY/
+├── YYYY-MM-DD_HH/
+├── log/
+│   └── error/
 
-START_ALL=$(date +%s)
+EXP_WEEKLY/
+├── YYYY-MM-DD/
+├── log/
+│   └── error/
+```
 
-mkdir -p "$RUN_LOG_DIR"/error
->$RUN_LOG_DIR/error/error_exp_"$(date '+%Y%m%d')".log
-mkdir -p "$RUN_LOG_DIR"
+## Requirements
 
-if [ ! -d "$PARFILE_DIR" ]; then
- echo "Parfile directory does not exist: $PARFILE_DIR"
-exit 1
-fi
+* Oracle Database
+* Oracle Data Pump (`expdp`)
+* Bash
+* Oracle environment variables properly configured
+* Oracle DIRECTORY objects created for each backup destination
 
-shopt -s nullglob
+Example:
 
-mkdir -p $BACKUP_DIR
+```sql
+CREATE OR REPLACE DIRECTORY PUMP_HOUR AS '/path/EXP_HOUR';
+CREATE OR REPLACE DIRECTORY PUMP_DAILY AS '/path/EXP_DAILY';
+CREATE OR REPLACE DIRECTORY PUMP_WEEKLY AS '/path/EXP_WEEKLY';
+```
 
-parfiles=("$PARFILE_DIR"/*.par)
-if [ ${#parfiles[@]} -eq 0 ]; then
- echo "No .par files found in: $PARFILE_DIR"
- exit 0
-fi
+## Usage
 
+```bash
+# Hourly backup
+./backup.sh -h
 
-for parfile in $(printf "%s\n" "${parfiles[@]}" | sort); do
-base_name="$(basename "$parfile" .par)"
-timestamp="$(date '+%Y%m%d_%H%M%S')"
-run_log="$RUN_LOG_DIR/${base_name}_${timestamp}.log"
+# Daily backup
+./backup.sh -d
 
-echo -e "${NC}Starting export: $parfile"|tee -a "$run_log"
-echo "Start time: $(date)" |tee -a "$run_log"
+# Weekly backup
+./backup.sh -w
+```
 
-expdp "'/ as sysdba'" "$DIRECTORY" "$CONTENT" "$EXTRA" parfile="$parfile" >> "$run_log" 2>&1
-status=$?
+## Key Capabilities
 
-echo "End time: $(date)" |tee -a "$run_log"
-echo "Exit status: $status" |tee -a "$run_log"
+* Executes all `.par` files automatically in sorted order
+* Creates individual logs for every export job
+* Generates an error report for failed exports
+* Moves generated dump and log files into timestamped backup folders
+* Removes expired backups according to the configured retention period
+* Displays a complete execution summary with total runtime
 
-#if [ $status -ne 0 ]; then
-# echo "Export failed for: $parfile"
-# echo "See log: $run_log"
-# exit "$status"
-#fi
+## Customization
 
-if [ $status -ne 0 ]; then
- echo -e  "${BLINK}${YELLOW}Export failed for:${NC} $parfile"|tee -a "${run_log}"
- echo "See log: $run_log" |tee -a "$run_log"
- mkdir -p "$RUN_LOG_DIR/error/"
- echo $parfile >> "$RUN_LOG_DIR/error/error_exp_"$(date '+%Y%m%d')".log"
- echo -e "${GREEN}${BLINK}Skipping to next parfile...${NC}"|tee -a "$run_log"
- echo -e "${YELLOW}${BOLD}-------------------------------------------${NC}"
-skip=1
- continue
-fi
+The script can be easily customized by modifying:
 
-echo -e "Export completed successfully ${YELLOW}${parfile}${NC}"
-echo -e "-----------------------------------------------------------"
-done
+* Oracle environment variables
+* Backup directories
+* Retention periods
+* Data Pump parameters
+* Parallelism level
+* Compression options
+* Export content (Full / Data Only / Metadata Only)
 
-if [ $skip -ne 0 ];then
-echo -e "${BLINK}${YELLOW}${BOLD}EXPORTS COMPLETED SUCCESSFULLY WITH SOME ERRORS:( ${NC}"
-echo -e "${BLUE}List of parfile failed at $RUN_LOG_DIR/error/error_exp_"$(date '+%Y%m%d')".log${YELLOW}"
-cat $RUN_LOG_DIR/error/error_exp_"$(date '+%Y%m%d')".log
-echo -e "${BLUE}${BOLD}All logs at ${YELLOW}ll -ltrn ${RUN_LOG_DIR}${NC}"
-else
-echo -e "${BLINK}${GREEN}${BOLD}ALL EXPORTS COMPLETED SUCCESSFULLY:)${NC}"
-echo -e "${BLUE}${BOLD}All logs at ${YELLOW}ll -ltrn ${RUN_LOG_DIR}${NC}"
-fi
+## Author
 
-END_ALL=$(date +%s)
-ELAPSED=$((END_ALL-START_ALL))
-echo -e "${GREEN}Total runtime: ${ELAPSED} sec${NC}"
-
-mv $PARFILE_DIR/*.dmp $BACKUP_DIR
-mv $PARFILE_DIR/*.log $BACKUP_DIR
-
-#RMDAY=`perl -MPOSIX -e 'print strftime("%F*",localtime(time-86400*10))'`
-#RMDAY=`perl -MPOSIX -e 'print strftime("%F*",localtime(time-86400*$RETENTION))'`  
-#echo "$RMDAY"
-#/bin/rm -rf $PARFILE_DIR/*$RMDAY*  
-
-find "$BACKUP_ROOT" \
-    -mindepth 1 \
-    -maxdepth 1 \
-    -type d \
-    -mtime +$RETENTION \
-    -print \
-    -exec rm -rf {} +
-
-rm -f $PARFILE_DIR/export.log
+**Hamed Esmaeili**
