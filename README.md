@@ -102,7 +102,3 @@ The script can be easily customized by modifying:
 ## Author
 
 **Hamed Esmaeili**
-
----
-
-This description is suitable for a public GitHub repository and presents the project as a production-ready Oracle Database administration utility.
